@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLARIS // Bright 3D FPS Arena</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Minimalist Crisp HUD -->
+  <div id="hud">
+    <div id="damage-vignette"></div>
+    <div id="respawn-banner" class="hidden">ELIMINATED — RESPAWNING...</div>
+    <div id="unlock-banner" class="hidden">SOLAR-X ROCKET LAUNCHER UNLOCKED (3 ROCKETS)</div>
+    <div id="glide-prompt" class="hidden">PRESS SPACE TO GLIDE</div>
+
+    <div id="crosshair">
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-right"></span>
+      <span class="ch-line ch-bottom"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-dot"></span>
+      <div id="hitmarker">
+        <span class="hm-x hm-1"></span>
+        <span class="hm-x hm-2"></span>
+      </div>
+    </div>
+
+    <div id="left-hud">
+      <div id="top-bar">
+        <div class="pill">
+          <span class="label">SCORE</span>
+          <span id="score-val" class="value">0</span>
+        </div>
+        <div class="pill">
+          <span class="label">STREAK</span>
+          <span id="streak-val" class="value">0</span>
+        </div>
+        <div class="pill">
+          <span class="label">SPEED</span>
+          <span id="speed-val" class="value">0.0 m/s</span>
+        </div>
+      </div>
+
+      <div id="live-scoreboard">
+        <div class="lsb-header">SCOREBOARD <span class="lsb-hint">[TAB]</span></div>
+        <div id="live-sb-rows"></div>
+      </div>
+    </div>
+
+    <div id="right-hud">
+      <div id="lobby-hud" class="hidden">
+        <div class="lobby-hud-row">
+          <span class="label">LOBBY</span>
+          <span id="hud-lobby-code" class="code-tag">----</span>
+        </div>
+        <div class="lobby-hud-meta">
+          <span id="hud-player-count">1 Player</span>
+          <span id="hud-bots-badge">BOTS OFF</span>
+        </div>
+      </div>
+
+      <div id="ai-panel" class="hidden">
+        <div class="ai-header">BOT SQUAD <span id="ai-diff-badge" class="ai-diff-badge">MEDIUM</span></div>
+        <div id="ai-list"></div>
+      </div>
+
+      <div id="killfeed"></div>
+    </div>
+
+    <div id="scoreboard" class="hidden">
+      <div class="sb-title">MATCH SCOREBOARD</div>
+      <div id="sb-rows"></div>
+    </div>
+
+    <div id="bottom-left">
+      <div class="pill hp-pill">
+        <span class="label">HP</span>
+        <span id="hp-val" class="value">100</span>
+        <span id="heal-toast" class="heal-toast hidden">+20</span>
+      </div>
+    </div>
+
+    <div id="bottom-bar">
+      <div class="weapon-card">
+        <div class="weapon-header-row">
+          <div class="weapon-title-stack">
+            <span id="tier-badge" class="tier-badge">TIER 1/10</span>
+            <div id="weapon-name" class="weapon-name">MK-1 SPARK PISTOL</div>
+          </div>
+          <div id="ammo-display" class="ammo-display">10<span>/10</span></div>
+        </div>
+        <div id="bullet-pips" class="bullet-pips"></div>
+        <div class="weapon-footer-row">
+          <span id="next-weapon-hint" class="next-weapon-hint">NEXT: BREEZER SMG-6</span>
+          <span class="reload-hint"><b>R</b> Reload</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start / Lobby / Pause Overlay -->
+  <div id="overlay">
+    <div class="overlay-card">
+      <div class="badge">MULTIPLAYER PVP &amp; PARKOUR ARENA</div>
+      <h1>SOLARIS 3D</h1>
+
+      <div class="lobby-box">
+        <div class="lobby-top-row">
+          <input id="player-name-input" type="text" maxlength="14" placeholder="Your Callsign" value="Player" />
+          <span id="net-status" class="net-pill">Connecting...</span>
+        </div>
+
+        <div id="lobby-setup">
+          <div class="lobby-actions">
+            <button id="create-lobby-btn" class="btn-primary" type="button">CREATE FRIENDS LOBBY</button>
+          </div>
+          <div class="join-row">
+            <input id="join-code-input" type="text" maxlength="8" placeholder="Lobby Code (e.g. A7K9)" />
+            <button id="join-lobby-btn" class="btn-secondary" type="button">JOIN</button>
+          </div>
+        </div>
+
+        <div id="lobby-active" class="hidden">
+          <div class="lobby-code-bar">
+            <div>
+              <span class="code-label">SHARE LOBBY CODE</span>
+              <strong id="lobby-code-display">----</strong>
+            </div>
+            <div class="lobby-code-btns">
+              <button id="copy-code-btn" class="btn-small" type="button">COPY</button>
+              <button id="leave-lobby-btn" class="btn-small btn-danger" type="button">LEAVE</button>
+            </div>
+          </div>
+          <div id="lobby-roster" class="lobby-roster"></div>
+        </div>
+
+        <label class="bot-toggle-row">
+          <input id="bots-toggle" type="checkbox" />
+          <span>Add AI Bots <small>(Off = normal PvP vs friends)</small></span>
+        </label>
+
+        <div id="bot-diff-row" class="diff-row disabled">
+          <span class="diff-label">Bot Difficulty</span>
+          <div class="diff-pills">
+            <button type="button" class="diff-btn" data-diff="easy">EASY</button>
+            <button type="button" class="diff-btn active" data-diff="medium">MEDIUM</button>
+            <button type="button" class="diff-btn" data-diff="hard">HARD</button>
+          </div>
+        </div>
+
+        <div id="lobby-error" class="lobby-error"></div>
+      </div>
+
+      <div class="key-grid">
+        <div class="key-item"><kbd>W A S D</kbd><span>Move</span></div>
+        <div class="key-item"><kbd>SPACE</kbd><span>Jump / Bhop</span></div>
+        <div class="key-item"><kbd>SHIFT</kbd><span>Sprint</span></div>
+        <div class="key-item"><kbd>LMB</kbd><span>Fire Pulse</span></div>
+        <div class="key-item"><kbd>RMB</kbd><span>Focus Aim</span></div>
+        <div class="key-item"><kbd>TAB</kbd><span>Scoreboard</span></div>
+      </div>
+
+      <div class="slider-row">
+        <label for="sens-slider">Mouse Sensitivity <span id="sens-display">1.0x</span></label>
+        <input id="sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </div>
+
+      <button id="play-btn" type="button">PLAY SOLO (NO BOTS)</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
